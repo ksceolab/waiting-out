@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>웨이팅 걸어놓고: 성수, 홍대, 신사·압구정에서 기다리는 동안 다녀올 곳</title>
+<meta name="description" content="맛집·카페를 물은 AI 답 408편 중 112편이 웨이팅을 말했지만 몇 분인지 말한 답은 0편. 남은 팀 수를 넣으면 다녀올 곳과 일어날 시각을 알려 줍니다.">
+<link rel="canonical" href="https://ksceolab.github.io/waiting-out/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="웨이팅 걸어놓고: 성수, 홍대, 신사·압구정에서 기다리는 동안 다녀올 곳">
+<meta property="og:description" content="맛집·카페를 물은 AI 답 408편 중 112편이 웨이팅을 말했지만 몇 분인지 말한 답은 0편. 남은 팀 수를 넣으면 다녀올 곳과 일어날 시각을 알려 줍니다.">
+<meta property="og:url" content="https://ksceolab.github.io/waiting-out/">
+<meta property="og:image" content="https://ksceolab.github.io/waiting-out/og/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-home>
+<main>
+  <p class="brand"><a href="./">웨이팅 걸어놓고</a></p>
+  <h1>AI는 줄 선다고만 하고, 몇 분인지는 안 알려줘요</h1>
+  <p class="lead">줄 서기로 했다면 남은 팀 수를 넣으세요. 기다리는 동안 다녀올 곳과 일어날 시각을 알려 드려요.</p>
+
+  <div id="mine">
+    <form id="form" class="ticket">
+      <div id="find">
+        <label for="q">어디에 웨이팅 걸었어요?</label>
+        <input id="q" type="search" autocomplete="off" placeholder="식당 이름 검색" disabled>
+        <div id="hits" aria-live="polite"></div>
+      </div>
+      <div id="booked" hidden></div>
+
+      <div id="ask" hidden>
+        <label for="teams">내 앞에 남은 팀</label>
+        <div class="step">
+          <button type="button" data-add="-1" aria-label="한 팀 빼기">−</button>
+          <input id="teams" type="number" inputmode="numeric" min="0" max="300" value="25">
+          <button type="button" data-add="1" aria-label="한 팀 더하기">+</button>
+        </div>
+        <details id="more">
+          <summary>예상 시간이나 테이블 수를 알아요</summary>
+          <p class="app"><label for="mins">앱에 뜬 예상 시간</label> <span><input id="mins" type="number" inputmode="numeric" min="1" max="600" placeholder="없음"> 분</span></p>
+          <p class="app"><label for="tables">식당 테이블 수</label> <span><input id="tables" type="number" inputmode="numeric" min="1" max="200" placeholder="모름"> 개</span></p>
+        </details>
+      </div>
+      <div id="turn" aria-live="polite" hidden></div>
+    </form>
+  </div>
+
+  <div id="out">
+    <section id="answer" hidden>
+      <div id="say" aria-live="polite"></div>
+      <div id="map" role="region" aria-label="식당에서 다녀올 곳까지 걸어가는 길"></div>
+      <div id="go"></div>
+    </section>
+    <div id="others"></div>
+  </div>
+
+  <section class="said">
+    <h2>AI가 줄 선다고 한 식당</h2>
+    <p>성수, 홍대, 신사·압구정의 맛집과 카페를 물은 AI 답 408편 중 112편이 웨이팅을 말했어요. 몇 분 기다리는지 말한 답은 한 편도 없어요.</p>
+    <ul><li><b><a href="p/%EC%86%8C%EB%AC%B8%EB%82%9C%EC%84%B1%EC%88%98%EA%B0%90%EC%9E%90%ED%83%95-seoul-seongdong/">소문난성수감자탕</a></b>줄이 있다고 한 답 3편, AI 5곳이 답 18편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EC%86%8C%EB%AC%B8%EB%82%9C%EC%84%B1%EC%88%98%EA%B0%90%EC%9E%90%ED%83%95-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EC%A0%84%EC%9E%90%EB%B0%A9-seoul-seongdong/">전자방</a></b>줄이 있다고 한 답 2편, AI 6곳이 답 17편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EC%A0%84%EC%9E%90%EB%B0%A9-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EA%B3%A0%EB%A1%9C%EA%B3%A0%EB%A1%9C-%EC%84%B1%EC%88%98-seoul-seongdong/">고로고로 성수</a></b>줄이 있다고 한 답 1편, AI 5곳이 답 11편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EA%B3%A0%EB%A1%9C%EA%B3%A0%EB%A1%9C-%EC%84%B1%EC%88%98-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%ED%99%8D%EB%AA%85-seoul-gangnam/">홍명</a></b>줄이 있다고 한 답 1편, AI 3곳이 답 8편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%ED%99%8D%EB%AA%85-seoul-gangnam" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EB%8B%A4%EB%A1%9C%EB%B2%A0-seoul-seongdong/">다로베</a></b>줄이 있다고 한 답 1편, AI 3곳이 답 4편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EB%8B%A4%EB%A1%9C%EB%B2%A0-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EB%AA%A9%EA%B8%88-%E6%9C%A8%E9%87%91-seoul-seongdong/">목금</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 2편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EB%AA%A9%EA%B8%88-%E6%9C%A8%E9%87%91-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EB%B3%B4%EC%96%B4%EB%93%9C%EC%95%A4%ED%97%9D%EA%B7%B8%EB%A6%AC-%EC%84%B1%EC%88%98-seoul-seongdong/">보어드앤헝그리 성수</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 2편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EB%B3%B4%EC%96%B4%EB%93%9C%EC%95%A4%ED%97%9D%EA%B7%B8%EB%A6%AC-%EC%84%B1%EC%88%98-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EC%B2%AD%EC%96%B4%EB%9E%8C-seoul-mapo/">청어람</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 2편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EC%B2%AD%EC%96%B4%EB%9E%8C-seoul-mapo" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EA%B3%84%EC%9B%94-seoul-seongdong/">계월</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 1편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EA%B3%84%EC%9B%94-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li></ul>
+    <p class="src">12월 6일~12월 27일 주 측정. 질문별 보기: <a href="r/seongsu/">성수</a>, <a href="r/hongdae/">홍대</a>, <a href="r/apgujeong/">신사·압구정</a></p>
+  </section>
+
+  <details id="why" hidden>
+    <summary>시간은 어떻게 계산했나요?</summary>
+    <div id="basis"></div>
+  </details>
+
+  <footer>
+    <p>앱의 호출 알림을 먼저 따르세요. 시간은 어림값입니다.</p>
+    <p id="source"></p>
+  </footer>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

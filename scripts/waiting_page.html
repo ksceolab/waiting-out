@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{{head}}
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin>
+<link rel="stylesheet" href="{{root}}style.css">
+</head>
+<body{{data}}>
+<main>
+{{intro}}
+
+<!--app-->
+  <div id="mine">
+    <form id="form" class="ticket">
+      <div id="find">
+        <label for="q">어디에 웨이팅 걸었어요?</label>
+        <input id="q" type="search" autocomplete="off" placeholder="식당 이름 검색" disabled>
+        <div id="hits" aria-live="polite"></div>
+      </div>
+      <div id="booked" hidden></div>
+
+      <div id="ask" hidden>
+        <label for="teams">내 앞에 남은 팀</label>
+        <div class="step">
+          <button type="button" data-add="-1" aria-label="한 팀 빼기">−</button>
+          <input id="teams" type="number" inputmode="numeric" min="0" max="300" value="25">
+          <button type="button" data-add="1" aria-label="한 팀 더하기">+</button>
+        </div>
+        <details id="more">
+          <summary>예상 시간이나 테이블 수를 알아요</summary>
+          <p class="app"><label for="mins">앱에 뜬 예상 시간</label> <span><input id="mins" type="number" inputmode="numeric" min="1" max="600" placeholder="없음"> 분</span></p>
+          <p class="app"><label for="tables">식당 테이블 수</label> <span><input id="tables" type="number" inputmode="numeric" min="1" max="200" placeholder="모름"> 개</span></p>
+        </details>
+      </div>
+      <div id="turn" aria-live="polite" hidden></div>
+    </form>
+  </div>
+
+  <div id="out">
+    <section id="answer" hidden>
+      <div id="say" aria-live="polite"></div>
+      <div id="map" role="region" aria-label="식당에서 다녀올 곳까지 걸어가는 길"></div>
+      <div id="go"></div>
+    </section>
+    <div id="others">{{near}}</div>
+  </div>
+
+<!--/app-->
+{{extra}}
+
+  <details id="why" hidden>
+    <summary>시간은 어떻게 계산했나요?</summary>
+    <div id="basis"></div>
+  </details>
+
+  <footer>
+    <p>앱의 호출 알림을 먼저 따르세요. 시간은 어림값입니다.</p>
+    <p id="source"></p>
+  </footer>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin defer></script>
+<script type="module" src="{{root}}app.js"></script>
+</body>
+</html>

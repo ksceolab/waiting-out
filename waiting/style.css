@@ -1,0 +1,96 @@
+/* 번호표(흰 종이)에 넣고 답도 그 아래에 찍힌다. 초록은 시각, 머무는 시간, 길에만 쓴다. */
+:root{--floor:#dfe3e7;--paper:#fff;--ink:#17191c;--mute:#5a6169;--line:#d3d8dd;--soft:#eef0f3;--go:#17695a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:460px;margin:auto;padding:18px 14px 50px}
+h1{font-size:20px;margin:0 4px 14px;letter-spacing:-.02em}
+input,button{font:inherit;color:inherit}a{color:inherit}ul{list-style:none;margin:0;padding:0}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+label{display:block;font-weight:700;margin-bottom:8px}
+input{border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+
+/* 칸 */
+.ticket,#answer,#others section{background:var(--paper);margin-bottom:14px}
+#answer,#others section{border-radius:10px;overflow:hidden}
+
+/* 번호표: 위아래가 뜯긴 종이 */
+.ticket{padding:26px 18px 28px;-webkit-mask:radial-gradient(circle at 7px 0,#0000 4.5px,#000 5px) 0 0/14px 51% repeat-x,radial-gradient(circle at 7px 100%,#0000 4.5px,#000 5px) 0 100%/14px 51% repeat-x;mask:radial-gradient(circle at 7px 0,#0000 4.5px,#000 5px) 0 0/14px 51% repeat-x,radial-gradient(circle at 7px 100%,#0000 4.5px,#000 5px) 0 100%/14px 51% repeat-x}
+#q{width:100%;height:54px;padding:0 14px;font-size:18px}
+#hits p{margin:14px 0 2px;font-size:15px;color:var(--mute)}
+#hits li+li{border-top:1px solid var(--line)}
+#hits button{width:100%;text-align:left;background:none;border:0;padding:11px 0;cursor:pointer}
+#hits b,#hits span{display:block}#hits span{font-size:14px;color:var(--mute)}
+#booked{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding-bottom:18px;margin-bottom:18px;border-bottom:2px dashed var(--line)}
+#booked b,#booked span{display:block}#booked b{font-size:22px;line-height:1.3;letter-spacing:-.02em}#booked span{font-size:14px;color:var(--mute)}
+#booked button{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+#booked p{grid-column:1/-1;margin:8px 0 0;font-size:14px;color:var(--mute)}
+.step{display:grid;grid-template-columns:60px 1fr 60px;gap:8px}
+.step button{height:68px;border:0;border-radius:6px;background:var(--soft);font-size:28px;line-height:1;cursor:pointer}
+.step input{width:100%;height:68px;border:0;text-align:center;font-size:54px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#more{margin-top:14px;font-size:15px}#more summary{font-weight:400;color:var(--mute);padding:6px 0}
+.app{display:flex;justify-content:space-between;align-items:center;margin:8px 0 0}.app label{font-weight:400;margin:0}
+.app input{width:76px;height:44px;text-align:center;margin-right:4px}
+
+/* 시각 */
+.time{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;font-size:16px;font-weight:600;line-height:1.4}
+.time b{color:var(--go);font-size:32px;font-weight:800;line-height:1.25;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#turn{border-top:2px dashed var(--line);margin-top:16px;padding-top:16px}
+#turn .time span:first-child{flex-basis:100%;font-size:16px;font-weight:700}
+#turn p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+#turn .stay-put{margin-top:10px;font-size:18px;font-weight:700;color:var(--ink)}
+
+/* 고른 곳 */
+#answer{scroll-margin-top:12px;padding-bottom:18px}
+#say>p,#go{padding:0 18px;margin:0}
+#say .where{padding-top:16px;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.35}
+#say .about{font-size:15px;color:var(--mute)}
+#say .time{margin:10px 18px 14px}#say .time b{font-size:42px}
+.bar{display:flex;gap:3px;list-style:none;margin:0 18px 12px;padding:0;text-align:center;font-size:13px;line-height:1.35}
+.bar li{flex-basis:44px;padding:7px 0;border-radius:4px;white-space:nowrap}.bar b,.bar span{display:block}.bar b{font-size:15px}
+.walk{background:var(--soft)}.stay{background:var(--go);color:#fff}.spare{border:1.5px dashed var(--mute);padding:5.5px 0!important}
+#map{height:260px;margin:14px 0;z-index:0;font:inherit}
+#map .leaflet-tooltip{font:700 13px/1.3 Pretendard,"Malgun Gothic",sans-serif;padding:4px 7px;border:0;box-shadow:none;color:#fff;background:var(--go)}
+#map .leaflet-tooltip.me{background:var(--ink)}#map .leaflet-tooltip::before{display:none}
+#map .leaflet-control-attribution{font-size:10px;line-height:1.4}#map .leaflet-attribution-flag{display:none!important}
+.go{display:block;padding:14px;border-radius:6px;background:var(--ink);color:#fff;text-align:center;font-weight:700;text-decoration:none;margin-bottom:12px}
+#go a:not(.go){font-size:14px}#go .src{margin:10px 0 0;font-size:14px;color:var(--mute)}
+
+/* 들러볼 곳 */
+#others h3{margin:0;padding:16px 18px 12px;font-size:18px;letter-spacing:-.02em;border-bottom:2px solid var(--ink)}
+#others li+li{border-top:1px solid var(--line)}
+#others button{display:block;width:100%;text-align:left;background:none;border:0;padding:14px 18px;cursor:pointer}
+#others button:hover{background:var(--soft)}
+#others button>b{display:block;font-size:17px;line-height:1.4}
+#others button>span{display:block;font-size:15px}
+#others em{display:block;font-style:normal;font-size:14px;color:var(--mute);margin-top:3px}
+#others i{float:right;margin:0 0 6px 14px;font-style:normal;font-size:13px;color:var(--mute);text-align:right;line-height:1.3}
+#others i b{display:block;font-size:20px;color:var(--ink);letter-spacing:-.02em}
+
+/* 근거 */
+#why{margin:20px 4px 0;font-size:15px}#why p{margin:10px 0}
+summary{cursor:pointer;font-weight:700}
+footer{margin:18px 4px 0;font-size:14px;color:#474e55}footer p{margin:0 0 6px}
+
+@media (min-width:860px){
+  .on main{max-width:960px;display:grid;grid-template-columns:360px 1fr;gap:0 24px;align-items:start}
+  .on h1,.on #why,.on footer{grid-column:1/-1}
+  .on #mine{position:sticky;top:18px}
+  .on #map{height:340px}
+}
+
+/* 첫 줄과 AI 답 기록 */
+.brand{margin:0 4px 10px;font-size:15px;font-weight:700}.brand a{text-decoration:none}
+h1{font-size:25px;line-height:1.32;letter-spacing:-.035em;margin:0 4px 8px}
+.lead{margin:0 4px 16px;font-size:15px;color:#474e55}
+.said{background:var(--paper);border-radius:10px;padding:16px 18px;margin-bottom:14px;font-size:15px}
+.said h2{margin:0 0 8px;font-size:18px;letter-spacing:-.02em}.said p{margin:0 0 8px}.said p:last-child{margin:0}
+.said li{border-top:1px solid var(--line);padding:10px 0}.said li:first-child{border:0}.said li b{display:block;font-size:16px}
+.said .src,.from{font-size:14px;color:var(--mute)}
+.from{margin:0;padding:12px 18px 14px;border-top:1px solid var(--line)}
+.near li{padding:12px 18px}.near li b,.near li span{display:block}.near li span{font-size:15px}
+.tell{width:100%;min-height:48px;margin-top:14px;border:1.5px solid var(--ink);border-radius:6px;background:none;font-weight:700;cursor:pointer}
+@media (min-width:860px){.on .brand,.on .lead,.on .said{grid-column:1/-1}.on .said ul{columns:2;column-gap:32px}.on .said li{break-inside:avoid}}
+#find:not([hidden])+#booked{margin-top:18px;padding-top:18px;border-top:2px dashed var(--line)}
+#hits button{min-height:44px}
