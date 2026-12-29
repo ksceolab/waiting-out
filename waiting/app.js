@@ -19,7 +19,7 @@ let leaveAt = Infinity, shown = null, away = false; // shown: 지금 보여 주�
 const teams = () => Math.min(300, Math.max(0, Math.round(Number($("teams").value) || 0)));
 const mins = () => Math.min(600, Math.max(0, Math.round(Number($("mins").value) || 0)));
 const tables = () => Math.min(200, Math.max(0, Math.round(Number($("tables").value) || 0)));
-const save = () => { if (example) return; try { localStorage.setItem(KEY, JSON.stringify(eat && { eat: key(eat), name: eat.name, from: eat.from, teams: teams(), mins: mins(), tables: tables(), first, picked, base })); } catch {} };
+const save = () => { if (example) return; try { localStorage.setItem(KEY, JSON.stringify(eat && { eat: key(eat), name: eat.name, from: eat.from, teams: teams(), mins: mins(), tables: tables(), first, picked: shown && picked, base })); } catch {} };
 
 // ---- 식당 찾기 ----
 function makePool() {
@@ -145,7 +145,7 @@ function render() {
   const stops = picked?.map((k) => eat.area.go.find((p) => key(p) === k));
   const mine = stops?.every(Boolean) ? route(eat, stops, free, rs.get(picked.join(">"))) : null;
   const o = mine && (mine.ok || away) ? mine : null;
-  if (!o) picked = null;
+  // 45를 35로 고치는 중에 잠깐 "3"이 되어도 고른 곳을 잊지 않는다. 시간이 다시 맞으면 그대로 나온다
   shown = o;
   save();
   $("answer").hidden = !o;
