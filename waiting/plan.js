@@ -23,10 +23,18 @@ export function measuredPace(first, teams, now) {
   return gone >= 2 && min >= 5 ? min / gone : null;
 }
 
+// 전에 이 식당에서 기다린 기록으로 한 팀에 걸리는 시간을 낸다. 최근 다섯 번만 본다.
+export function pastPace(log) {
+  const last = log.slice(-5), gone = last.reduce((s, r) => s + r.gone, 0);
+  return gone ? last.reduce((s, r) => s + r.min, 0) / gone : null;
+}
+
 // 내 차례까지 남은 시간. spare는 먼저 돌아올 여유.
-export function waitFor({ teams, mins, pace, tables }) {
+// past는 전에 이 식당에서 재어 둔 속도.
+export function waitFor({ teams, mins, pace, past, tables }) {
   if (mins) return { how: "app", min: mins, spare: 10 };
   if (pace) return { how: "real", min: Math.round(teams * pace), spare: 10 };
+  if (past) return { how: "past", min: Math.round(teams * past), spare: 10 };
   return { how: "guess", min: Math.round((teams * MEAL) / (tables || TABLES)), spare: 5 };
 }
 

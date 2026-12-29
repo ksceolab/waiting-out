@@ -13,12 +13,13 @@
 {{intro}}
 
 <!--app-->
+  <div id="tool">
   <div id="mine">
     <form id="form" class="ticket">
       <div id="find">
         <label for="q">어디에 웨이팅 걸었어요?</label>
         <input id="q" type="search" autocomplete="off" placeholder="식당 이름 검색" disabled>
-        <div id="hits" aria-live="polite"></div>
+        <div id="hits" aria-live="polite"><p>식당 목록을 받고 있어요.</p><noscript><p>계산하려면 자바스크립트를 켜 주세요. 아래 목록은 그대로 볼 수 있어요.</p></noscript></div>
       </div>
       <div id="booked" hidden></div>
 
@@ -40,12 +41,15 @@
   </div>
 
   <div id="out">
+    <section id="log" hidden aria-live="polite"></section>
     <section id="answer" hidden>
       <div id="say" aria-live="polite"></div>
       <div id="map" role="region" aria-label="식당에서 다녀올 곳까지 걸어가는 길"></div>
+      <p id="mapnote" role="status"></p>
       <div id="go"></div>
     </section>
     <div id="others">{{near}}</div>
+  </div>
   </div>
 
 <!--/app-->

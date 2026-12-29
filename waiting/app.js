@@ -1,4 +1,4 @@
-import { options, varied, route, measuredPace, waitFor, metres, key, MEAL, TABLES, TABLES_ALL, MEAL_URL, TABLES_URL } from "./plan.js";
+import { options, varied, route, measuredPace, pastPace, waitFor, metres, key, MEAL, TABLES, TABLES_ALL, MEAL_URL, TABLES_URL } from "./plan.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, text = "", props = {}) => Object.assign(document.createElement(tag), { textContent: text, ...props });
@@ -20,6 +20,62 @@ const teams = () => Math.min(300, Math.max(0, Math.round(Number($("teams").value
 const mins = () => Math.min(600, Math.max(0, Math.round(Number($("mins").value) || 0)));
 const tables = () => Math.min(200, Math.max(0, Math.round(Number($("tables").value) || 0)));
 const save = () => { if (example) return; try { localStorage.setItem(KEY, JSON.stringify(eat && { eat: key(eat), name: eat.name, from: eat.from, teams: teams(), mins: mins(), tables: tables(), first, picked: shown && picked, base })); } catch {} };
+
+// ---- 내 웨이팅 기록: 몇 팀이 몇 분에 줄었는지 이 휴대폰에만 남긴다 ----
+const LOG = "waitinglog1";
+let log = [], pending = null, timer; // pending: 숫자를 다 고칠 때까지 잠깐 들고 있는 기록
+try { const v = JSON.parse(localStorage.getItem(LOG)); if (Array.isArray(v)) log = v.filter((r) => r.gone > 0 && r.min > 0 && r.name); } catch {}
+const place = (p) => `${key(p)}|${p.name}`;
+function writeLog(next) {
+  log = next.slice(-50);
+  try { localStorage.setItem(LOG, JSON.stringify(log)); return true; } catch { return false; }
+}
+function keep() {
+  clearTimeout(timer);
+  if (!pending) return true;
+  const r = pending; pending = null;
+  return writeLog([...log.filter((x) => x.at !== r.at), r]);
+}
+function note() {
+  clearTimeout(timer); pending = null;
+  if (example || !eat || !first || !measuredPace(first, teams(), base)) return;
+  pending = { place: place(eat), name: eat.name, at: first.at, gone: first.teams - teams(), min: Math.round((base - first.at) / 60000) };
+  timer = setTimeout(() => { keep(); renderLog(); }, 2500); // 45를 35로 고치는 중에 지나가는 "3"은 남기지 않는다
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) keep(); });
+const date = (t) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+function renderLog(said = "", undo) {
+  const box = $("log");
+  box.hidden = !log.length && !said;
+  box.replaceChildren(el("h2", "내 웨이팅 기록"));
+  if (said) box.append(el("p", said, { className: "done" }));
+  if (undo) { const b = el("button", "잘못 눌렀어요. 되돌리기", { type: "button" }); b.onclick = undo; box.append(b); }
+  if (log.length) {
+    const ul = el("ul");
+    for (const r of [...log].reverse().slice(0, 10)) {
+      const li = el("li"), del = el("button", "지우기", { type: "button", ariaLabel: `${r.name} ${date(r.at)} 기록 지우기` }), t = el("div");
+      t.append(el("b", r.name), el("span", `${date(r.at)}, ${r.min}분 동안 ${r.gone}팀 (한 팀에 ${(r.min / r.gone).toFixed(1)}분)`));
+      del.onclick = () => { clearTimeout(timer); pending = null; writeLog(log.filter((x) => x !== r)); renderLog(); render(); };
+      li.append(t, del); ul.append(li);
+    }
+    box.append(ul);
+  }
+  box.append(el("p", "같은 식당에 다시 가면 이 속도로 계산해요. 기록은 이 휴대폰에만 남아요.", { className: "src" }));
+}
+// 들어갔을 때: 걸린 시간을 남기고 끝낸다
+function entered() {
+  const now = Date.now(), min = Math.round((now - first.at) / 60000), who = eat, was = { eat, picked, first, base, away }, old = log;
+  clearTimeout(timer); pending = null;
+  let said = "기다린 시간이 5분보다 짧거나 두 팀이 안 돼서 기록하지 않았어요.";
+  if (min >= 5 && first.teams >= 2) {
+    pending = { place: place(who), name: who.name, at: first.at, gone: first.teams, min };
+    said = keep() ? `${who.name}, ${first.teams}팀에 ${min}분 걸렸어요. 맛있게 드세요!` : "이 브라우저가 저장을 막아 두어서 기록하지 못했어요.";
+  }
+  eat = picked = first = shown = null; leaveAt = Infinity;
+  save(); renderBooked(); $("q").value = ""; renderHits(); drawMap(null);
+  renderLog(said, () => { writeLog(old); ({ eat, picked, first, base, away } = was); renderBooked(); renderHits(); render(); renderLog(); $("turn").scrollIntoView({ block: "center" }); });
+  $("log").scrollIntoView({ block: "center" });
+}
 
 // ---- 식당 찾기 ----
 function makePool() {
@@ -58,6 +114,7 @@ function renderHits() {
 }
 function choose(p) {
   example = false;
+  keep(); renderLog();
   eat = p; picked = null; first = null; $("mins").value = $("tables").value = ""; shown = null;
   changed();
   $("teams").focus({ preventScroll: true });
@@ -67,13 +124,14 @@ function renderBooked() {
   $("others").replaceChildren();
   if (!eat) return;
   const box = $("booked"), again = el("button", "바꾸기", { type: "button" });
-  again.onclick = () => { eat = null; save(); renderBooked(); $("q").value = ""; renderHits(); $("q").focus(); };
+  again.onclick = () => { keep(); renderLog(); eat = null; save(); renderBooked(); $("q").value = ""; renderHits(); $("q").focus(); };
   const who = el("div");
+  box.classList.toggle("eg", example && "home" in page);
   who.append(el("span", example && "home" in page ? "예로 보는 곳" : "웨이팅 건 곳"), el("b", eat.name), el("span", eat.from ? `${eat.from}에서 출발하는 것으로 계산해요` : eat.station ? eat.area.name : eat.where));
   box.replaceChildren(who, ...($("find").hidden ? [again] : []));
-  if (eat.e && !page.eat) {
+  if (eat.e && !page.eat && !example) {
     const t = el("p");
-    t.append(`AI ${eat.ai}곳이 답 ${eat.n}편에서 추천했어요. ${eat.talk ? `줄이 있다고 한 답 ${eat.talk}편. ` : ""}`, out("GenRank.com", entity(eat.e)), ` ${weeks(eat.area)}`);
+    t.append(`AI ${eat.ai}곳이 답 ${eat.n}편에서 추천했어요. ${eat.talk ? `줄이 있다고 한 AI: ${eat.said.join(", ")}. ` : ""}`, out("GenRank.com", entity(eat.e)), ` ${weeks(eat.area)}`);
     box.append(t);
   }
 }
@@ -90,12 +148,13 @@ async function loadRoad(from, o) {
     const res = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${at}?overview=full&geometries=geojson`, { signal: AbortSignal.timeout(8000) });
     const r = (await res.json()).routes[0];
     roads.set(id, { legs: r.legs.map((l) => l.distance), line: r.geometry.coordinates.map(([x, y]) => [y, x]) });
-  } catch { return; }
+  } catch { roads.set(id, { failed: true }); }
   if (eat && key(eat) === key(from)) render();
 }
 let map, layer, drawn;
 function drawMap(o) {
   const box = $("map");
+  $("mapnote").textContent = !o ? "" : !window.L ? "지도를 불러오지 못했어요. 아래 네이버 지도로 길을 볼 수 있어요." : roads.get(`${key(eat)}|${o.id}`)?.failed ? "걷는 길을 받지 못해서 직선 거리로 어림했어요. 실제로는 더 걸릴 수 있어요." : "";
   box.hidden = !o || !window.L;
   if (box.hidden) return;
   if (!map) {
@@ -135,12 +194,14 @@ const title = (o) => o.stops.map((p) => p.name).join(" 들렀다가 ");
 function render() {
   if (!eat) return;
   const now = Date.now(), pace = first && measuredPace(first, teams(), base);
-  const wait = waitFor({ teams: teams(), mins: mins(), pace, tables: tables() }), at = (m) => clock(base + m * 60000);
+  const wait = waitFor({ teams: teams(), mins: mins(), pace, past: pastPace(log.filter((r) => r.place === place(eat))), tables: tables() }), at = (m) => clock(base + m * 60000);
   const say = $("say"), turn = $("turn");
   for (const id of ["say", "turn", "others", "go"]) $(id).replaceChildren();
   leaveAt = Infinity;
   renderBasis();
   const rs = roadsFrom(), list = options(eat, openNow(eat.area.go), wait, rs), free = wait.min - wait.spare;
+  // 예를 보여 줄 때는 한 곳을 골라 둔 모습으로 연다
+  if (example && !picked) picked = list.find((x) => x.stops.length === 1 && x.stops[0].about)?.stops.map(key) ?? null;
   // 이미 나가 있으면 시간이 모자라도 고른 곳에서 돌아올 시각을 알려 준다
   const stops = picked?.map((k) => eat.area.go.find((p) => key(p) === k));
   const mine = stops?.every(Boolean) ? route(eat, stops, free, rs.get(picked.join(">"))) : null;
@@ -150,13 +211,27 @@ function render() {
   save();
   $("answer").hidden = !o;
 
-  turn.append(bigTime("내 차례", at(wait.min), "쯤"), el("p",
+  const times = el("div", "", { className: "times" });
+  times.append(o ? bigTime("내 차례(약)", at(wait.min), "") : bigTime("내 차례", at(wait.min), "쯤"));
+  turn.append(times, el("p",
     example ? `앞에 ${teams()}팀이 남았다고 보고 계산한 예예요. 내 숫자로 바꿔 보세요.`
     : wait.how === "guess" ? "식당마다 달라요. 10분 뒤 남은 팀 수를 다시 넣으면 이 식당 속도로 고쳐 드려요."
+    : wait.how === "past" ? "전에 이 식당에서 기다린 내 기록으로 계산했어요."
     : wait.how === "real" ? `${Math.round((base - first.at) / 60000)}분 동안 ${first.teams - teams()}팀 줄어든 속도로 계산했어요.`
     : `앱에 뜬 ${mins()}분으로 계산했어요.`));
+  if (o) {
+    const moving = away && o.stops.length > 1, leave = base + (free - (moving ? Math.max(o.legs[0], o.legs.at(-1)) : o.legs.at(-1))) * 60000;
+    const t = bigTime("일어날 시각", now >= leave ? "지금" : clock(leave), "");
+    t.classList.add("up"); times.prepend(t);
+    turn.append(el("p", `${title(o)}에 다녀올 때예요.`));
+  }
+  if (!example) {
+    const b = el("button", "식당에 들어갔어요", { type: "button", className: "in" });
+    b.onclick = entered;
+    turn.append(b, el("p", "누르면 걸린 시간을 기록해 두고, 다음에 이 식당에 오면 그 속도로 계산해요."));
+  }
   if (!o && !list.length) {
-    turn.append(el("p", wait.min <= 10 ? "지금 식당 앞으로 가세요." : "다녀오기엔 짧으니 식당 근처에 계세요.", { className: "stay-put" }));
+    turn.querySelector("p").after(el("p", wait.min <= 10 ? "지금 식당 앞으로 가세요." : "다녀오기엔 짧으니 식당 근처에 계세요.", { className: "stay-put" }));
     return drawMap(null);
   }
   if (o) renderPick(o, wait, free, at, now);
@@ -271,6 +346,7 @@ function changed() {
   if (!first || teams() > first.teams || base - first.at < 60000) { first = { teams: teams(), at: base }; away = false; }
   // 처음 넣고 5분이 지났으면 이미 나가 있다고 보고, 보여 주던 길을 바꾸지 않는다
   else if (shown && base - first.at >= 5 * 60000) { picked = shown.stops.map(key); away = true; }
+  note();
   renderBooked();
   render();
 }
@@ -292,7 +368,7 @@ try {
   else if ((eat = here || ("home" in page && pool.find((p) => p.name === all[0].first)) || null)) { example = true; $("teams").value = 30; base = Date.now(); first = { teams: 30, at: base }; }
   $("more").open = !!(mins() || tables());
   clearTimeout(slow);
-  renderBooked(); renderHits(); render();
+  renderBooked(); renderHits(); render(); renderLog();
   $("q").oninput = renderHits;
   $("teams").oninput = () => { $("mins").value = ""; changed(); }; // 새 팀 수를 넣으면 전에 적은 예상 시간은 지난 값이다
   $("mins").oninput = $("tables").oninput = changed;

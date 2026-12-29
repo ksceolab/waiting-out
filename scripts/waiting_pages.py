@@ -49,6 +49,17 @@ def row(e, root):
     return f"<li><b>{link(e['name'], f'{root}p/{quote(e['e'])}/')}</b>{talk}AI {e['ai']}곳이 답 {e['n']}편에서 추천 ({gr('e', e['e'])})</li>"
 
 
+def bars(data):
+    """AI마다 웨이팅을 말한 답의 비율. (막대 목록, 가장 많이 말한 AI, 한 번도 말하지 않은 AI들)"""
+    by = {}
+    for r in data:
+        for name, (k, n) in r["by"].items():
+            a = by.setdefault(name, [0, 0]); a[0] += k; a[1] += n
+    top = sorted(by.items(), key=lambda x: (-x[1][0] / x[1][1], x[0]))
+    rows = "".join(f'<li><span>{esc(name)}</span><i><u style="width:{100 * k / n:.0f}%"></u></i><b>{100 * k / n:.0f}%</b><em>{n}편 중 {k}편</em></li>' for name, (k, n) in top)
+    return f'<ul class="bars">{rows}</ul>', top[0], [name for name, (k, _) in top if not k]
+
+
 def font(size):
     from PIL import ImageFont
     for name, idx in (("NotoSansKR-VF.ttf", 0), ("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 1)):
@@ -90,14 +101,21 @@ def main():
     areas = ", ".join(r["name"] for r in data)
 
     # 첫 화면
-    claim = "AI는 줄 선다고만 하고, 몇 분인지는 안 알려줘요" if minutes * 10 < talk else "줄 서는 식당, 기다리는 동안 어디 갈까요?"
+    chart, (most, (mk, mn)), silent = bars(data)
+    finding = f"{', '.join(silent)}은 줄 선다는 말을 한 번도 안 했어요" if silent else f"줄 선다는 말은 {most}가 가장 많이 했어요"
     line = [(r, e) for r in data for e in r["eat"] if e.get("talk")]
     line.sort(key=lambda x: (-x[1]["talk"], -x[1]["n"]))
     page("", f"웨이팅 걸어놓고: {areas}에서 기다리는 동안 다녀올 곳", f"맛집·카페를 물은 AI 답 {total}편 중 {talk}편이 웨이팅을 말했지만 몇 분인지 말한 답은 {minutes}편. 남은 팀 수를 넣으면 다녀올 곳과 일어날 시각을 알려 줍니다.",
-        brand("") + f'  <h1>{claim}</h1>\n  <p class="lead">줄 서기로 했다면 남은 팀 수를 넣으세요. 기다리는 동안 다녀올 곳과 일어날 시각을 알려 드려요.</p>',
+        brand("") + f'  <h1>웨이팅 걸어놓고 어디 다녀올까요?</h1>\n  <p class="lead">남은 팀 수를 넣으면 다녀올 곳과 일어날 시각을 알려 드려요.</p>',
         f'''  <section class="said">
+    <h2>{esc(finding)}</h2>
+    <p>{esc(areas)} 맛집과 카페를 여섯 AI에게 똑같이 물었어요. 답에서 웨이팅을 말한 비율이에요.</p>
+    {chart}
+    <p>몇 분 기다리는지 말한 답은 {total}편 중 {said}{"이에요" if minutes else ""}. 그래서 AI에게 맛집을 물었다면, 줄은 따로 확인하고 가세요.</p>
+    <p class="src">답에 “웨이팅”, “대기 줄”, “오픈런” 같은 말이 있는지 셌어요. {gr("q", "places-dining--" + data[0]["slug"], "GenRank.com 맛집 질문")}, {weeks(data[0])}</p>
+  </section>
+  <section class="said">
     <h2>AI가 줄 선다고 한 식당</h2>
-    <p>{esc(areas)}의 맛집과 카페를 물은 AI 답 {total}편 중 {talk}편이 웨이팅을 말했어요. 몇 분 기다리는지 말한 답은 {said}{"이에요" if minutes else ""}.</p>
     <ul>{"".join(row(e, "") for _, e in line)}</ul>
     <p class="src">{weeks(data[0])}. 질문별 보기: {", ".join(link(r["name"], f"r/{r['key']}/") for r in data)}</p>
   </section>''', data=" data-home")
@@ -117,9 +135,11 @@ def main():
             if path in paths:
                 continue
             n = e.get("talk", 0)
-            wait = f"그중 {n}편이 줄이 있다고 했어요({', '.join(map(day, e['tw']))} 주)." if n else "줄이 있다고 한 답은 없었어요."
+            wait = f"그중 {n}편이 줄이 있다고 했어요({', '.join(e['said'])}, {', '.join(map(day, e['tw']))} 주)." if n else "줄이 있다고 한 답은 없었어요."
             if n and not c["minutes"]:
                 wait += " 몇 분 기다리는지는 아무도 말하지 않았어요."
+            quiet = [a for a in e["by"] if a not in e.get("said", [])]
+            hush = f"<p>이 식당을 추천했지만 줄 이야기는 찾지 못한 AI: {esc(', '.join(quiet))}</p>" if n and quiet else ""
             near = sorted((g for g in r["go"] if g.get("about")), key=lambda g: walk(e, g))[:6]
             items = "".join(f"<li><b>{esc(g['name'])}</b><span>{esc(g['about'])}</span><span>{esc(g['kind'])}, 걸어서 약 {walk(e, g)}분</span></li>" for g in near)
             page(path, f"{e['name']} 웨이팅 중에 다녀올 곳 | 웨이팅 걸어놓고", f"{e['name']}에서 기다리는 동안 걸어서 다녀올 곳: {', '.join(g['name'] for g in near[:3])}. 남은 팀 수를 넣으면 일어날 시각이 나옵니다.",
@@ -127,6 +147,7 @@ def main():
                 f'''  <section class="said">
     <h2>AI 답에서는</h2>
     <p>최근 4주 동안 AI {e["ai"]}곳이 답 {e["n"]}편에서 {esc(e["name"])} 이름을 말했어요. {wait}</p>
+    {hush}
     <ul>{"".join(f"<li><b>{link(texts[q], f'{root}q/{q}/')}</b>답 {k}편에 나옴 ({gr('q', q)})</li>" for q, k in sorted(e["qs"].items(), key=lambda x: -x[1]))}</ul>
     <p class="src">{gr("e", e["e"], f"GenRank.com의 {e['name']}")}, {weeks(r)}. {link(f"{r['name']}에서 AI가 추천한 식당 모두 보기", f"{root}r/{r['key']}/")}</p>
   </section>''', f'<section class="near"><h3>가까운 곳</h3><ul>{items}</ul></section>', f' data-eat="{esc(r["key"] + "|" + e["name"])}"')

@@ -14,6 +14,9 @@ WAIT = r"웨이팅|대기 ?(?:줄|시간|팀|인원|가 ?길|가 ?있|가 ?많)|
 MINUTES = r"(?:웨이팅|대기|기다)[^\n.]{0,25}?\d+\s*(?:분|시간)|\d+\s*(?:분|시간)[^\n.]{0,12}(?:웨이팅|대기|기다)"
 # 동네 전체 이야기, 줄이 없다는 이야기, 예약 기능 소개는 그 식당의 줄 이야기로 세지 않는다
 NOT_THIS = r"성수(?:동)?[은는]|참고로|관리가 가능|웨이팅 없이|웨이팅이 적|원격 웨이팅|웨이팅이나|길지 않"
+# GenRank.com 화면에 나오는 이름. 새 모델로 바뀌어도 앞부분으로 찾는다
+AI = {"google/": "Gemini", "anthropic/": "Claude", "openai/": "ChatGPT", "serpapi/google-ai-overview": "구글 AI 개요", "serpapi/naver-ai-overview": "네이버 AI 브리핑", "serpapi/naver-ai-mode": "네이버 AI탭"}
+ai_name = lambda m: next((v for k, v in AI.items() if m.startswith(k)), m)
 # 공개 지도에 다른 지점만 있는 곳
 SKIP = {"우이락 망원본점", "청기와타운 마포점", "요쇼쿠 서울숲 본점"}
 REGIONS = {
@@ -51,7 +54,7 @@ def build(key, cfg):
     base = ROOT / "data/waiting" / cfg["slug"]
     weeks = sorted(d.name for d in base.iterdir() if d.is_dir())[-4:]
     ents = defaultdict(lambda: {"q": Counter(), "ai": set(), "talk": set(), "slug": "", "n": 0})
-    asked = {}
+    asked, by = {}, defaultdict(lambda: [0, 0])  # by: AI마다 [웨이팅을 말한 답, 전체 답]
     total = talk = minutes = 0
     for f in sorted(f for w in weeks for f in (base / w).glob("*.json")):
         x = json.loads(f.read_text(encoding="utf-8"))
@@ -64,6 +67,7 @@ def build(key, cfg):
             said = bool(re.search(WAIT, text))
             total += 1; ask["total"] += 1
             talk += said; ask["talk"] += said
+            by[ai_name(r["model_id"])][0] += said; by[ai_name(r["model_id"])][1] += 1
             if m := next((m for m in re.finditer(MINUTES, text) if not re.search("도보|걸어", text[max(0, m.start() - 8):m.end()])), None):
                 minutes += 1
                 if "--check" in sys.argv:
@@ -118,9 +122,9 @@ def build(key, cfg):
         cafe = bool(cafe_q) or "베이커리" in name
         item = {"name": label(name), "lat": pos["lat"], "lon": pos["lon"], "ai": len(d["ai"]), "q": cafe_q or sorted(d["q"])[0], "e": d["slug"], "n": d["n"]}
         if not cafe:
-            item["qs"] = dict(d["q"])
+            item["qs"] = dict(d["q"]); item["by"] = sorted(map(ai_name, d["ai"]))
         if d["talk"]:
-            item["talk"] = len(d["talk"]); item["tw"] = sorted({w for w, *_ in d["talk"]})
+            item["talk"] = len(d["talk"]); item["tw"] = sorted({w for w, *_ in d["talk"]}); item["said"] = sorted({ai_name(m) for *_, m in d["talk"]})
         side = go if cafe else eat
         if pos["id"] not in side or side[pos["id"]]["ai"] < item["ai"]:
             side[pos["id"]] = {**item, **({"kind": "카페"} if cafe else {})}
@@ -165,7 +169,7 @@ def build(key, cfg):
         print("  다녀올 곳", [(g["name"], g["kind"], g["ai"]) for g in go.values()])
         print("  식당", [(e["name"], e.get("talk", 0)) for e in eat.values()])
     return {"key": key, "name": cfg["name"], "slug": cfg["slug"], "first": cfg["first"], "weeks": weeks,
-            "count": {"total": total, "talk": talk, "minutes": minutes}, "asked": list(asked.values()),
+            "count": {"total": total, "talk": talk, "minutes": minutes}, "by": dict(by), "asked": list(asked.values()),
             "stations": stations, "eat": sorted(eat.values(), key=lambda x: x["name"]), "more": more, "go": list(go.values())}
 
 

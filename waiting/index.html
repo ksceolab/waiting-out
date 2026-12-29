@@ -21,15 +21,16 @@
 <body data-home>
 <main>
   <p class="brand"><a href="./">웨이팅 걸어놓고</a></p>
-  <h1>AI는 줄 선다고만 하고, 몇 분인지는 안 알려줘요</h1>
-  <p class="lead">줄 서기로 했다면 남은 팀 수를 넣으세요. 기다리는 동안 다녀올 곳과 일어날 시각을 알려 드려요.</p>
+  <h1>웨이팅 걸어놓고 어디 다녀올까요?</h1>
+  <p class="lead">남은 팀 수를 넣으면 다녀올 곳과 일어날 시각을 알려 드려요.</p>
 
+  <div id="tool">
   <div id="mine">
     <form id="form" class="ticket">
       <div id="find">
         <label for="q">어디에 웨이팅 걸었어요?</label>
         <input id="q" type="search" autocomplete="off" placeholder="식당 이름 검색" disabled>
-        <div id="hits" aria-live="polite"></div>
+        <div id="hits" aria-live="polite"><p>식당 목록을 받고 있어요.</p><noscript><p>계산하려면 자바스크립트를 켜 주세요. 아래 목록은 그대로 볼 수 있어요.</p></noscript></div>
       </div>
       <div id="booked" hidden></div>
 
@@ -51,17 +52,26 @@
   </div>
 
   <div id="out">
+    <section id="log" hidden aria-live="polite"></section>
     <section id="answer" hidden>
       <div id="say" aria-live="polite"></div>
       <div id="map" role="region" aria-label="식당에서 다녀올 곳까지 걸어가는 길"></div>
+      <p id="mapnote" role="status"></p>
       <div id="go"></div>
     </section>
     <div id="others"></div>
   </div>
+  </div>
 
   <section class="said">
+    <h2>네이버 AI탭은 줄 선다는 말을 한 번도 안 했어요</h2>
+    <p>성수, 홍대, 신사·압구정 맛집과 카페를 여섯 AI에게 똑같이 물었어요. 답에서 웨이팅을 말한 비율이에요.</p>
+    <ul class="bars"><li><span>Gemini</span><i><u style="width:60%"></u></i><b>60%</b><em>68편 중 41편</em></li><li><span>Claude</span><i><u style="width:38%"></u></i><b>38%</b><em>68편 중 26편</em></li><li><span>구글 AI 개요</span><i><u style="width:28%"></u></i><b>28%</b><em>68편 중 19편</em></li><li><span>ChatGPT</span><i><u style="width:24%"></u></i><b>24%</b><em>68편 중 16편</em></li><li><span>네이버 AI 브리핑</span><i><u style="width:15%"></u></i><b>15%</b><em>68편 중 10편</em></li><li><span>네이버 AI탭</span><i><u style="width:0%"></u></i><b>0%</b><em>68편 중 0편</em></li></ul>
+    <p>몇 분 기다리는지 말한 답은 408편 중 한 편도 없어요. 그래서 AI에게 맛집을 물었다면, 줄은 따로 확인하고 가세요.</p>
+    <p class="src">답에 “웨이팅”, “대기 줄”, “오픈런” 같은 말이 있는지 셌어요. <a href="https://www.genrank.com/ko-kr/q/places-dining--seoul-seongdong" target="_blank" rel="noopener">GenRank.com 맛집 질문</a>, 12월 6일~12월 27일 주 측정</p>
+  </section>
+  <section class="said">
     <h2>AI가 줄 선다고 한 식당</h2>
-    <p>성수, 홍대, 신사·압구정의 맛집과 카페를 물은 AI 답 408편 중 112편이 웨이팅을 말했어요. 몇 분 기다리는지 말한 답은 한 편도 없어요.</p>
     <ul><li><b><a href="p/%EC%86%8C%EB%AC%B8%EB%82%9C%EC%84%B1%EC%88%98%EA%B0%90%EC%9E%90%ED%83%95-seoul-seongdong/">소문난성수감자탕</a></b>줄이 있다고 한 답 3편, AI 5곳이 답 18편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EC%86%8C%EB%AC%B8%EB%82%9C%EC%84%B1%EC%88%98%EA%B0%90%EC%9E%90%ED%83%95-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EC%A0%84%EC%9E%90%EB%B0%A9-seoul-seongdong/">전자방</a></b>줄이 있다고 한 답 2편, AI 6곳이 답 17편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EC%A0%84%EC%9E%90%EB%B0%A9-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EA%B3%A0%EB%A1%9C%EA%B3%A0%EB%A1%9C-%EC%84%B1%EC%88%98-seoul-seongdong/">고로고로 성수</a></b>줄이 있다고 한 답 1편, AI 5곳이 답 11편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EA%B3%A0%EB%A1%9C%EA%B3%A0%EB%A1%9C-%EC%84%B1%EC%88%98-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%ED%99%8D%EB%AA%85-seoul-gangnam/">홍명</a></b>줄이 있다고 한 답 1편, AI 3곳이 답 8편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%ED%99%8D%EB%AA%85-seoul-gangnam" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EB%8B%A4%EB%A1%9C%EB%B2%A0-seoul-seongdong/">다로베</a></b>줄이 있다고 한 답 1편, AI 3곳이 답 4편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EB%8B%A4%EB%A1%9C%EB%B2%A0-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EB%AA%A9%EA%B8%88-%E6%9C%A8%E9%87%91-seoul-seongdong/">목금</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 2편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EB%AA%A9%EA%B8%88-%E6%9C%A8%E9%87%91-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EB%B3%B4%EC%96%B4%EB%93%9C%EC%95%A4%ED%97%9D%EA%B7%B8%EB%A6%AC-%EC%84%B1%EC%88%98-seoul-seongdong/">보어드앤헝그리 성수</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 2편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EB%B3%B4%EC%96%B4%EB%93%9C%EC%95%A4%ED%97%9D%EA%B7%B8%EB%A6%AC-%EC%84%B1%EC%88%98-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EC%B2%AD%EC%96%B4%EB%9E%8C-seoul-mapo/">청어람</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 2편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EC%B2%AD%EC%96%B4%EB%9E%8C-seoul-mapo" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EA%B3%84%EC%9B%94-seoul-seongdong/">계월</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 1편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EA%B3%84%EC%9B%94-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li></ul>
     <p class="src">12월 6일~12월 27일 주 측정. 질문별 보기: <a href="r/seongsu/">성수</a>, <a href="r/hongdae/">홍대</a>, <a href="r/apgujeong/">신사·압구정</a></p>
   </section>
