@@ -119,6 +119,7 @@ function renderHits() {
 function choose(p) {
   example = false;
   keep(); renderLog();
+  rope.set(null); // 예시로 보던 식당을 그대로 골라도 고리는 식당 앞에서 시작한다
   skip = new Set(); swapped = "";
   eat = p; picked = null; loose = false; first = null; $("mins").value = $("tables").value = ""; shown = null;
   changed();
