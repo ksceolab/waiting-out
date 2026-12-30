@@ -175,6 +175,13 @@ def build(key, cfg):
 
 def main():
     out = [build(k, c) for k, c in REGIONS.items()]
+    # 서울시 인허가 자료의 면적(waiting_match.py가 만든 것)
+    area = json.loads((ROOT / "scripts/waiting_area.json").read_text(encoding="utf-8"))
+    for r in out:
+        for p in [*r["eat"], *r["go"], *r["more"]]:
+            if a := area.get(f"{r['key']}|{p['name']}|{p['lat']}"):
+                p["m2"] = a[0]
+        print(r["name"], "면적을 아는 식당", sum("m2" in e for e in r["eat"]), "/", len(r["eat"]))
     # 자료를 덜 받았으면 멈춰서, 올라가 있는 파일을 그대로 둔다
     for r in out:
         if len(r["weeks"]) < 4 or r["count"]["total"] < 40 or len(r["eat"]) < 10 or len(r["more"]) < 300 or not r["stations"]:

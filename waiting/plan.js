@@ -4,6 +4,9 @@
 export const MEAL = 34; // 통계청 2024년 생활시간조사, 점심 식사 시간(저녁은 35분)
 export const TABLES = 22; // 2021 외식업체 식재료 구매현황 보고서, 매출 5억 원 이상 업체의 평균 테이블 수
 export const TABLES_ALL = 12.1; // 같은 보고서, 일반음식점 평균
+export const PER_TABLE = 8.4; // 같은 보고서, 일반음식점 평균 신고면적 102.2㎡ ÷ 테이블 12.1개. 매출 5억 원 이상도 184.3㎡ ÷ 22개로 같다
+// 서울시에 신고된 면적으로 어림한 테이블 수. 아주 큰 곳은 60개까지만 본다
+export const tablesOf = (m2) => (m2 ? Math.min(60, Math.max(2, Math.round(m2 / PER_TABLE))) : 0);
 export const MEAL_URL = "https://www.segye.com/newsView/20250728509117";
 export const TABLES_URL = "https://www.krei.re.kr/attach/pdf/e1832dc4-d1ae-49a9-88e2-40917b1d2faf.pdf";
 
@@ -31,10 +34,11 @@ export function pastPace(log) {
 
 // 내 차례까지 남은 시간. spare는 먼저 돌아올 여유.
 // past는 전에 이 식당에서 재어 둔 속도.
-export function waitFor({ teams, mins, pace, past, tables }) {
+export function waitFor({ teams, mins, pace, past, tables, m2 }) {
   if (mins) return { how: "app", min: mins, spare: 10 };
   if (pace) return { how: "real", min: Math.round(teams * pace), spare: 10 };
   if (past) return { how: "past", min: Math.round(teams * past), spare: 10 };
+  if (!tables && m2) return { how: "area", min: Math.round((teams * MEAL) / tablesOf(m2)), spare: 10 };
   return { how: "guess", min: Math.round((teams * MEAL) / (tables || TABLES)), spare: 5 };
 }
 
@@ -67,6 +71,14 @@ export function options(eat, places, wait, roads = new Map()) {
   const cafes = one.filter((o) => o.stops[0].kind === "카페").slice(0, 14), sights = one.filter((o) => o.stops[0].kind !== "카페").slice(0, 14);
   const two = sights.flatMap((s) => cafes.map((c) => make([s.stops[0], c.stops[0]]))).filter((o) => o.ok);
   return [...one, ...two].sort((a, b) => b.score - a.score);
+}
+
+// 가 보니 줄이 길 때: 지금 있는 곳(here)에서 가깝고, 차례 전에 식당으로 돌아올 수 있는 곳. left는 돌아와 있어야 할 때까지 남은 시간
+export function instead(eat, here, places, left) {
+  return places.filter((p) => key(p) !== key(eat) && key(p) !== key(here)).map((p) => {
+    const there = walkMin(metres(here, p) * 1.3), back = walkMin(metres(p, eat) * 1.3);
+    return { p, there, stay: left - there - back };
+  }).filter((x) => x.stay >= 15).sort((a, b) => a.there - (a.p.about ? 4 : 0) - (b.there - (b.p.about ? 4 : 0)))[0] ?? null;
 }
 
 // 목록에 비슷한 것만 늘어서지 않게, 이미 나온 장소가 든 길은 건너뛴다

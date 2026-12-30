@@ -13,6 +13,14 @@ OUT = ROOT / "waiting"
 SITE = os.environ.get("SITE_URL", "https://ksceolab.github.io/waiting-out/")
 GR = "https://www.genrank.com/ko-kr/"
 TEMPLATE = (ROOT / "scripts/waiting_page.html").read_text(encoding="utf-8")
+CSS = (OUT / "style.css").read_text(encoding="utf-8")
+PLAN = (OUT / "plan.js").read_text(encoding="utf-8")
+MEAL, TABLES = (int(re.search(rf"const {k} = (\d+);", PLAN)[1]) for k in ("MEAL", "TABLES"))
+PER_TABLE = float(re.search(r"const PER_TABLE = ([\d.]+);", PLAN)[1])
+tables_of = lambda e: min(60, max(2, int(e["m2"] / PER_TABLE + 0.5))) if e.get("m2") else 0  # plan.js의 tablesOf와 같다
+wait_min = lambda e, teams: int(teams * MEAL / (tables_of(e) or TABLES) + 0.5)
+hours = lambda m: f"{m // 60}시간{f' {m % 60}분' if m % 60 else ''}" if m >= 60 else f"{m}분"
+TEAMS = 30  # 예로 보여 줄 남은 팀 수. app.js의 예와 같다
 esc = html.escape
 day = lambda w: "{}월 {}일".format(*map(int, w.split("-")[1:]))
 weeks = lambda r: f"{day(r['weeks'][0])}~{day(r['weeks'][-1])} 주 측정"
@@ -20,7 +28,7 @@ link = lambda text, url: f'<a href="{esc(url)}">{esc(text)}</a>'
 gr = lambda kind, slug, text="GenRank.com": f'<a href="{GR}{kind}/{quote(slug)}" target="_blank" rel="noopener">{esc(text)}</a>'
 
 
-def page(path, title, desc, intro, extra="", near="", data="", app=True):
+def page(path, title, desc, intro, extra="", show=None, data="", app=True):
     root = "../" * path.count("/")
     og = f"{SITE}og/{quote(path.strip('/').replace('/', '-') or 'home')}.png"
     head = "\n".join([f"<title>{esc(title)}</title>", f'<meta name="description" content="{esc(desc)}">', f'<link rel="canonical" href="{SITE}{quote(path)}">',
@@ -32,7 +40,7 @@ def page(path, title, desc, intro, extra="", near="", data="", app=True):
         t = re.sub(r"  <details id=\"why\".*?</details>\n\n", "", t, flags=re.S)
         t = re.sub(r"<script.*?</script>\n|<link rel=\"stylesheet\" href=\"https://unpkg.*?>\n|    <p id=\"source\"></p>\n", "", t)
     t = re.sub(r"<!--/?app-->\n", "", t)
-    for k, v in {"head": head, "root": root, "data": data, "intro": intro, "extra": extra, "near": near}.items():
+    for k, v in {"head": head, "root": root, "data": data, "intro": intro, "extra": extra, "css": CSS, "teams": str(TEAMS), **(show or {})}.items():
         t = t.replace("{{" + k + "}}", v)
     d = OUT / path
     d.mkdir(parents=True, exist_ok=True)
@@ -44,20 +52,34 @@ def walk(a, b):
     return max(1, math.ceil(math.hypot(x, math.radians(b["lat"] - a["lat"])) * 6371000 * 1.3 / 67))
 
 
+def example(r, e, home=False):
+    """자바스크립트가 돌기 전에도 결과가 보이게, 앞에 30팀이 남았을 때의 답을 페이지에 넣어 둔다.
+    지금 시각은 알 수 없어서 "몇 분 뒤"로 적고, 화면이 열리면 app.js가 시각으로 바꾼다. 셈은 plan.js의 waitFor, route와 같다."""
+    turn = wait_min(e, TEAMS)
+    free, found = turn - (10 if e.get("m2") else 5), []
+    for g in r["go"]:
+        w = walk(e, g)
+        stay = free - 2 * w
+        if g["kind"] == "카페" and g.get("about") and not g.get("closed") and stay >= 20 and (g["lat"], g["lon"]) != (e["lat"], e["lon"]):
+            worth = 0.5 + (1.5 + g["ai"] * 0.6 if g.get("ai") else 0.8)
+            found.append((worth - max(0, stay - 40) / 8 - 2 * w / free * 4, w, stay, g))
+    found.sort(key=lambda x: -x[0])
+    if top := next((x for x in found if walk(e, x[3]) * 67 / 1.3 > 260), None):  # app.js처럼 조금 떨어진 곳을 예로 든다
+        found.remove(top); found.insert(0, top)
+    stop = min(r["stations"], key=lambda s: walk(e, s))["name"].replace(" 근처", "")
+    booked = f'<div id="booked"{' class="eg"' if home else ""}><div><span>{"예로 보는 곳" if home else "웨이팅 건 곳"}</span><b>{esc(e["name"])}</b><span>{esc(r["name"])}, {esc(stop)} 쪽</span></div></div>'
+    big = lambda name, n, cls="": f'<h2 class="time{cls}"><span>{name}</span><b>{n}분 뒤</b></h2>'
+    up = big("일어날 시각", free - found[0][1], " up") if found else ""
+    where = f"<p>{esc(found[0][3]['name'])}에 다녀올 때예요.</p>" if found else ""
+    items = "".join(f"<li><button type=\"button\"><i><b>{w}분</b>걸어서</i><b>{esc(g['name'])}</b><span>{esc(g['about'])}</span><em>{stay}분 머물고 {w + stay}분 뒤에 일어나기{f', AI {g["ai"]}곳' if g.get('ai') else ''}</em></button></li>" for _, w, stay, g in found[:6])
+    still = f'''<svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{esc(e["name"])}에 묶인 끈을 들고 나간 모습"><path d="M165 140C162 330 250 330 250 210" fill="none" stroke="#0f4d42" stroke-width="11"/><path d="M165 140C162 330 250 330 250 210" fill="none" stroke="#dcebe6" stroke-width="7" stroke-dasharray="3 6"/><circle cx="165" cy="130" r="21" fill="#17191c"/><text x="165" y="135" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">식당</text><circle cx="250" cy="200" r="16" fill="#fff" stroke="#17695a" stroke-width="9"/><text x="250" y="205" text-anchor="middle" font-size="13" font-weight="800">나</text></svg>'''
+    return {"booked": booked, "still": still, "find": "" if home else " hidden", "turn": f'<div class="times">{up}{big("내 차례(약)", turn)}</div><p>앞에 {TEAMS}팀이 남았다고 보고 계산한 예예요. 내 숫자로 바꿔 보세요.</p>{where}',
+        "near": f"<section><h3>기다리는 동안 어디 들러볼까요?</h3><ul>{items}</ul></section>" if items else ""}
+
+
 def row(e, root):
     talk = f"줄이 있다고 한 답 {e['talk']}편, " if e.get("talk") else ""
     return f"<li><b>{link(e['name'], f'{root}p/{quote(e['e'])}/')}</b>{talk}AI {e['ai']}곳이 답 {e['n']}편에서 추천 ({gr('e', e['e'])})</li>"
-
-
-def bars(data):
-    """AI마다 웨이팅을 말한 답의 비율. (막대 목록, 가장 많이 말한 AI, 한 번도 말하지 않은 AI들)"""
-    by = {}
-    for r in data:
-        for name, (k, n) in r["by"].items():
-            a = by.setdefault(name, [0, 0]); a[0] += k; a[1] += n
-    top = sorted(by.items(), key=lambda x: (-x[1][0] / x[1][1], x[0]))
-    rows = "".join(f'<li><span>{esc(name)}</span><i><u style="width:{100 * k / n:.0f}%"></u></i><b>{100 * k / n:.0f}%</b><em>{n}편 중 {k}편</em></li>' for name, (k, n) in top)
-    return f'<ul class="bars">{rows}</ul>', top[0], [name for name, (k, _) in top if not k]
 
 
 def font(size):
@@ -101,24 +123,20 @@ def main():
     areas = ", ".join(r["name"] for r in data)
 
     # 첫 화면
-    chart, (most, (mk, mn)), silent = bars(data)
-    finding = f"{', '.join(silent)}은 줄 선다는 말을 한 번도 안 했어요" if silent else f"줄 선다는 말은 {most}가 가장 많이 했어요"
     line = [(r, e) for r in data for e in r["eat"] if e.get("talk")]
     line.sort(key=lambda x: (-x[1]["talk"], -x[1]["n"]))
+    # 같은 10팀이라도 가게 크기에 따라 다르다. AI가 줄 선다고 한 식당 중 면적을 아는 곳
+    sized = sorted((e for _, e in line if e.get("m2")), key=lambda e: wait_min(e, 10))
+    head = f"똑같이 앞에 10팀, {sized[0]['name']}은 {hours(wait_min(sized[0], 10))}, {sized[-1]['name']}은 {hours(wait_min(sized[-1], 10))}" if len(sized) > 1 else "AI가 줄 선다고 한 식당"
     page("", f"웨이팅 걸어놓고: {areas}에서 기다리는 동안 다녀올 곳", f"맛집·카페를 물은 AI 답 {total}편 중 {talk}편이 웨이팅을 말했지만 몇 분인지 말한 답은 {minutes}편. 남은 팀 수를 넣으면 다녀올 곳과 일어날 시각을 알려 줍니다.",
-        brand("") + f'  <h1>웨이팅 걸어놓고 어디 다녀올까요?</h1>\n  <p class="lead">남은 팀 수를 넣으면 다녀올 곳과 일어날 시각을 알려 드려요.</p>',
+        brand("") + f'  <h1>줄을 들고 나가세요</h1>\n  <p class="lead">웨이팅 건 식당에 끈을 묶어 드려요. 차례가 다가오면 짧아지고, 팽팽해지면 돌아갈 때예요. 초록 고리를 끌어 보세요.</p>',
         f'''  <section class="said">
-    <h2>{esc(finding)}</h2>
-    <p>{esc(areas)} 맛집과 카페를 여섯 AI에게 똑같이 물었어요. 답에서 웨이팅을 말한 비율이에요.</p>
-    {chart}
-    <p>몇 분 기다리는지 말한 답은 {total}편 중 {said}{"이에요" if minutes else ""}. 그래서 AI에게 맛집을 물었다면, 줄은 따로 확인하고 가세요.</p>
-    <p class="src">답에 “웨이팅”, “대기 줄”, “오픈런” 같은 말이 있는지 셌어요. {gr("q", "places-dining--" + data[0]["slug"], "GenRank.com 맛집 질문")}, {weeks(data[0])}</p>
-  </section>
-  <section class="said">
-    <h2>AI가 줄 선다고 한 식당</h2>
-    <ul>{"".join(row(e, "") for _, e in line)}</ul>
-    <p class="src">{weeks(data[0])}. 질문별 보기: {", ".join(link(r["name"], f"r/{r['key']}/") for r in data)}</p>
-  </section>''', data=" data-home")
+    <h2>{esc(head)}</h2>
+    <p>AI 답 {total}편 중 {talk}편이 웨이팅을 말했지만, 몇 분인지 말한 답은 {said}. 그래서 AI가 줄 선다고 한 식당의 크기를 서울시 자료에서 찾아 계산했어요.</p>
+    <ul class="size">{"".join(f'<li><b>{link(e["name"], f"p/{quote(e['e'])}/")}</b><i>{hours(wait_min(e, 10))}</i><span>{e["m2"]:.0f}㎡, 테이블 약 {tables_of(e)}개</span></li>' for e in sized)}</ul>
+    {f'<p>크기를 찾지 못한 곳: {", ".join(link(e["name"], f"p/{quote(e['e'])}/") for _, e in line if not e.get("m2"))}</p>' if len(sized) < len(line) else ""}
+    <p class="src">어림값이에요. 식당과 줄 이야기는 {gr("q", "places-dining--" + data[0]["slug"])}({weeks(data[0])}), 면적은 <a href="https://data.seoul.go.kr/" target="_blank" rel="noopener">서울 열린데이터광장</a>. 동네별로 보기: {", ".join(link(r["name"], f"r/{r['key']}/") for r in data)}</p>
+  </section>''', show=example(data[0], next(e for e in data[0]["eat"] if e["name"] == data[0]["first"]), True), data=' data-home class="on"')
     if "--home" in sys.argv:
         return
 
@@ -142,15 +160,18 @@ def main():
             hush = f"<p>이 식당을 추천했지만 줄 이야기는 찾지 못한 AI: {esc(', '.join(quiet))}</p>" if n and quiet else ""
             near = sorted((g for g in r["go"] if g.get("about")), key=lambda g: walk(e, g))[:6]
             items = "".join(f"<li><b>{esc(g['name'])}</b><span>{esc(g['about'])}</span><span>{esc(g['kind'])}, 걸어서 약 {walk(e, g)}분</span></li>" for g in near)
+            show = example(r, e)
+            show["near"] = show["near"] or f'<section class="near"><h3>가까운 곳</h3><ul>{items}</ul></section>'
             page(path, f"{e['name']} 웨이팅 중에 다녀올 곳 | 웨이팅 걸어놓고", f"{e['name']}에서 기다리는 동안 걸어서 다녀올 곳: {', '.join(g['name'] for g in near[:3])}. 남은 팀 수를 넣으면 일어날 시각이 나옵니다.",
                 brand(root) + f'  <h1>{esc(e["name"])} 웨이팅 중에 다녀올 곳</h1>\n  <p class="lead">AI {e["ai"]}곳이 추천한 {esc(r["name"])} 식당이에요. 남은 팀 수를 넣으면 일어날 시각이 나와요.</p>',
                 f'''  <section class="said">
     <h2>AI 답에서는</h2>
     <p>최근 4주 동안 AI {e["ai"]}곳이 답 {e["n"]}편에서 {esc(e["name"])} 이름을 말했어요. {wait}</p>
     {hush}
+    {f"<p>서울시에 신고된 면적은 {e['m2']:.0f}㎡예요. 테이블을 약 {tables_of(e)}개로 보면 앞에 10팀일 때 약 {hours(wait_min(e, 10))} 기다려요.</p>" if e.get("m2") else ""}
     <ul>{"".join(f"<li><b>{link(texts[q], f'{root}q/{q}/')}</b>답 {k}편에 나옴 ({gr('q', q)})</li>" for q, k in sorted(e["qs"].items(), key=lambda x: -x[1]))}</ul>
     <p class="src">{gr("e", e["e"], f"GenRank.com의 {e['name']}")}, {weeks(r)}. {link(f"{r['name']}에서 AI가 추천한 식당 모두 보기", f"{root}r/{r['key']}/")}</p>
-  </section>''', f'<section class="near"><h3>가까운 곳</h3><ul>{items}</ul></section>', f' data-eat="{esc(r["key"] + "|" + e["name"])}"')
+  </section>''', show, f' data-eat="{esc(r["key"] + "|" + e["name"])}" class="on"')
             picture(path, "웨이팅 걸어놓고", f"{e['name']}\n기다리는 동안", " · ".join(g["name"] for g in near[:2]) + " 다녀오기")
             paths.append(path)
         # 질문

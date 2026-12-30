@@ -16,64 +16,203 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin>
-<link rel="stylesheet" href="style.css">
+<style>
+/* 번호표(흰 종이)에 넣고 답도 그 아래에 찍힌다. 초록은 시각, 머무는 시간, 길에만 쓴다. */
+:root{--floor:#dfe3e7;--paper:#fff;--ink:#17191c;--mute:#5a6169;--line:#d3d8dd;--soft:#eef0f3;--go:#17695a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:460px;margin:auto;padding:18px 14px 50px}
+h1{font-size:20px;margin:0 4px 14px;letter-spacing:-.02em}
+input,button{font:inherit;color:inherit}a{color:inherit}ul{list-style:none;margin:0;padding:0}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+label{display:block;font-weight:700;margin-bottom:8px}
+input{border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+
+/* 칸 */
+#form,#answer,#others section{background:var(--paper);margin-bottom:14px}
+#form,#answer,#others section{border-radius:10px;overflow:hidden}
+
+#find{padding:16px 18px 14px}
+#q{width:100%;height:54px;padding:0 14px;font-size:18px}
+#hits p{margin:14px 0 2px;font-size:15px;color:var(--mute)}
+#hits li+li{border-top:1px solid var(--line)}
+#hits button{width:100%;text-align:left;background:none;border:0;padding:11px 0;cursor:pointer}
+#hits b,#hits span{display:block}#hits span{font-size:14px;color:var(--mute)}
+#booked{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding:14px 18px}
+#booked b,#booked span{display:block}#booked b{font-size:22px;line-height:1.3;letter-spacing:-.02em}#booked span{font-size:14px;color:var(--mute)}
+#booked button{min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+#booked p{grid-column:1/-1;margin:8px 0 0;font-size:14px;color:var(--mute)}
+.step{display:grid;grid-template-columns:1fr 48px 76px 48px;gap:4px;align-items:center}.step label{margin:0}
+.step button{height:48px;border:0;border-radius:6px;background:var(--soft);font-size:24px;line-height:1;cursor:pointer}
+.step input{width:100%;height:48px;border:0;text-align:center;font-size:32px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#more{margin-top:12px;font-size:15px}#more>p:first-child{margin:0;font-size:14px;color:var(--mute)}
+.app{display:flex;justify-content:space-between;align-items:center;margin:8px 0 0}.app label{font-weight:400;margin:0}
+.app input{width:76px;height:44px;text-align:center;margin-right:4px}
+
+/* 시각 */
+.time{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;font-size:16px;font-weight:600;line-height:1.4}
+.time b{color:var(--go);font-size:32px;font-weight:800;line-height:1.25;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#panel{padding:8px 18px 18px}
+#turn .time span:first-child{flex-basis:100%;font-size:16px;font-weight:700}
+#turn p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+#turn .stay-put{margin-top:10px;font-size:18px;font-weight:700;color:var(--ink)}
+
+/* 고른 곳 */
+#answer{scroll-margin-top:12px;padding-bottom:18px}
+#say>p,#go{padding:0 18px;margin:0}
+#say .where{padding-top:16px;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.35}
+#say .about{font-size:15px;color:var(--mute)}#say .bar{margin-top:12px}#say .swapped{padding:6px 18px 14px;font-weight:700}
+#say .time{margin:10px 18px 14px}#say .time b{font-size:42px}
+.bar{display:flex;gap:3px;list-style:none;margin:0 18px 12px;padding:0;text-align:center;font-size:13px;line-height:1.35}
+.bar li{flex-basis:44px;padding:7px 0;border-radius:4px;white-space:nowrap}.bar b,.bar span{display:block}.bar b{font-size:15px}
+.walk{background:var(--soft)}.stay{background:var(--go);color:#fff}.spare{border:1.5px dashed var(--mute);padding:5.5px 0!important}
+.go{display:block;padding:14px;border-radius:6px;background:var(--ink);color:#fff;text-align:center;font-weight:700;text-decoration:none;margin-bottom:12px}
+#go a:not(.go){font-size:14px}#go .src{margin:10px 0 0;font-size:14px;color:var(--mute)}
+
+/* 들러볼 곳 */
+#others h3{margin:0;padding:16px 18px 12px;font-size:18px;letter-spacing:-.02em;border-bottom:2px solid var(--ink)}
+#others li+li{border-top:1px solid var(--line)}
+#others button{display:block;width:100%;text-align:left;background:none;border:0;padding:14px 18px;cursor:pointer}
+#others button:hover{background:var(--soft)}
+#others button>b{display:block;font-size:17px;line-height:1.4}
+#others button>span{display:block;font-size:15px}
+#others em{display:block;font-style:normal;font-size:14px;color:var(--mute);margin-top:3px}
+#others i{float:right;margin:0 0 6px 14px;font-style:normal;font-size:13px;color:var(--mute);text-align:right;line-height:1.3}
+#others i b{display:block;font-size:20px;color:var(--ink);letter-spacing:-.02em}
+
+/* 근거 */
+#why{margin:20px 4px 0;font-size:15px}#why p{margin:10px 0}
+summary{cursor:pointer;font-weight:700}
+footer{margin:18px 4px 0;font-size:14px;color:#474e55}footer p{margin:0 0 6px}
+
+@media (min-width:860px){
+  .on main{max-width:960px}
+  .on #tool{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start}
+}
+
+/* 첫 줄과 AI 답 기록 */
+.brand{margin:0 4px 10px;font-size:15px;font-weight:700}.brand a{text-decoration:none}
+h1{font-size:25px;line-height:1.32;letter-spacing:-.035em;margin:0 4px 8px}
+.lead{margin:0 4px 16px;font-size:15px;color:#474e55}
+.said{background:var(--paper);border-radius:10px;padding:16px 18px;margin-bottom:14px;font-size:15px}
+.said h2{margin:0 0 8px;font-size:18px;letter-spacing:-.02em}.said p{margin:0 0 8px}.said p:last-child{margin:0}
+.said li{border-top:1px solid var(--line);padding:10px 0}.said li:first-child{border:0}.said li b{display:block;font-size:16px}
+.said .src,.from{font-size:14px;color:var(--mute)}
+.from{margin:0;padding:12px 18px 14px;border-top:1px solid var(--line)}
+.near li{padding:12px 18px}.near li b,.near li span{display:block}.near li span{font-size:15px}
+.tell{display:grid;place-items:center;text-decoration:none;width:100%;min-height:48px;margin-top:14px;border:1.5px solid var(--ink);border-radius:6px;background:none;font-weight:700;cursor:pointer}
+@media (min-width:860px){.on .said ul{columns:2;column-gap:32px}.on .said li{break-inside:avoid}}
+#hits button{min-height:44px}
+
+/* 내 차례와 일어날 시각을 나란히 */
+.times{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.times .time b{font-size:26px;color:var(--ink);white-space:nowrap}.times .up b{color:var(--go)}
+#booked.eg{padding:0 18px 12px;font-size:14px}#booked.eg div{display:flex;gap:8px;align-items:baseline}#booked.eg b{font-size:16px}#booked.eg span:last-child{display:none}
+#mapnote{margin:10px 18px 0;font-size:14px}#mapnote:empty{display:none}
+.in{width:100%;min-height:48px;margin-top:14px;border:1.5px solid var(--ink);border-radius:6px;background:none;font-weight:700;cursor:pointer}
+
+/* 내 웨이팅 기록 */
+#log{background:var(--paper);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+#log h2{margin:0 0 6px;font-size:18px;letter-spacing:-.02em}#log p{margin:6px 0 0}#log .done{font-weight:700}
+#log li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}#log li:first-child{border:0}
+#log b,#log span{display:block}#log span,#log .src{font-size:14px;color:var(--mute)}
+#log button{flex:none;min-height:44px;padding:0 8px;border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer}
+
+/* 똑같이 10팀일 때 식당마다 걸리는 시간 */
+.size li{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center}.size span{font-size:14px;color:var(--mute)}.size i{grid-row:1/3;grid-column:2;font-style:normal;font-size:20px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+
+/* 끈: 식당에 묶여 있고, 닿는 데까지만 갈 수 있다 */
+#stage{position:relative;height:330px;background:#e6e9ec;scroll-margin-top:12px;overflow:hidden}
+#map{position:absolute;inset:0;z-index:0;background:none;font:inherit}
+#map .leaflet-tile-pane{filter:grayscale(1);opacity:.42}
+#map .leaflet-marker-pane{z-index:600}#map .leaflet-control-attribution{font-size:10px;line-height:1.4}#map .leaflet-attribution-flag{display:none!important}
+#rope,#stage svg.still,#stage>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#live{position:absolute;left:10px;bottom:10px;z-index:3;min-height:44px;padding:0 13px;border:0;border-radius:6px;background:var(--paper);font-size:14px;font-weight:700;cursor:pointer}
+#left{position:absolute;left:10px;top:10px;z-index:3;max-width:70%;background:var(--paper);border-radius:6px;padding:8px 13px 9px;pointer-events:none}#left:empty{display:none}
+#left b{display:block;font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}#left small{font-size:14px;letter-spacing:0;margin-left:2px}
+#left span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700}
+.post{display:grid;place-items:center;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:800}
+.me{cursor:grab;touch-action:none}.me:active{cursor:grabbing}
+.me i{position:absolute;inset:8px;border:9px solid var(--go);border-radius:50%;background:var(--paper)}
+.me em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px}
+.spot button{position:absolute;left:0;top:0;transform:translate(-9px,-50%);display:flex;align-items:center;gap:5px;min-height:40px;max-width:130px;padding:0 6px 0 3px;border:0;background:none;font-size:13px;font-weight:700;line-height:1.2;text-align:left;cursor:pointer;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.spot button::before{content:"";flex:none;width:12px;height:12px;border:3px solid var(--ink);border-radius:50%;background:var(--paper)}
+.spot.west button{flex-direction:row-reverse;text-align:right;transform:translate(calc(-100% + 9px),-50%)}
+.spot.far button{color:#737b83}.spot.far button::before{border-color:#a8afb6}.spot.on button{visibility:hidden}
+#scrub{display:flex;align-items:center;gap:12px}#scrub label{margin:0;font-size:15px;white-space:nowrap}
+#when{min-width:86px;text-align:right;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+#time{flex:1;min-width:0;height:44px;padding:0;margin:0;border:0;appearance:none;background:none;cursor:pointer}
+#time::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:repeating-linear-gradient(115deg,var(--go) 0 6px,#8fb9ae 6px 9px)}
+#time::-moz-range-track{height:8px;border-radius:4px;background:var(--go)}
+#time::-webkit-slider-thumb{appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--paper);border:4px solid var(--ink)}
+#time::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--paper);border:4px solid var(--ink)}
+#pull{margin:0 0 14px;min-height:3.1em;font-size:15px}#pull:empty{display:none}#pull.taut{font-weight:800;color:var(--go)}
+#ask{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#done p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+@media (min-width:860px){#stage{height:430px}}
+</style>
 </head>
-<body data-home>
+<body data-home class="on">
 <main>
   <p class="brand"><a href="./">웨이팅 걸어놓고</a></p>
-  <h1>웨이팅 걸어놓고 어디 다녀올까요?</h1>
-  <p class="lead">남은 팀 수를 넣으면 다녀올 곳과 일어날 시각을 알려 드려요.</p>
+  <h1>줄을 들고 나가세요</h1>
+  <p class="lead">웨이팅 건 식당에 끈을 묶어 드려요. 차례가 다가오면 짧아지고, 팽팽해지면 돌아갈 때예요. 초록 고리를 끌어 보세요.</p>
 
   <div id="tool">
-  <div id="mine">
-    <form id="form" class="ticket">
-      <div id="find">
-        <label for="q">어디에 웨이팅 걸었어요?</label>
-        <input id="q" type="search" autocomplete="off" placeholder="식당 이름 검색" disabled>
-        <div id="hits" aria-live="polite"><p>식당 목록을 받고 있어요.</p><noscript><p>계산하려면 자바스크립트를 켜 주세요. 아래 목록은 그대로 볼 수 있어요.</p></noscript></div>
-      </div>
-      <div id="booked" hidden></div>
-
-      <div id="ask" hidden>
-        <label for="teams">내 앞에 남은 팀</label>
+  <form id="form">
+    <div id="find">
+      <label for="q">어디에 웨이팅 걸었어요?</label>
+      <input id="q" type="search" autocomplete="off" placeholder="식당 이름 검색" disabled>
+      <div id="hits" aria-live="polite"><noscript><p>계산하려면 자바스크립트를 켜 주세요. 아래 목록은 그대로 볼 수 있어요.</p></noscript></div>
+    </div>
+    <div id="booked" class="eg"><div><span>예로 보는 곳</span><b>소문난성수감자탕</b><span>성수, 성수역 쪽</span></div></div>
+    <div id="stage">
+      <div id="map" role="region" aria-label="식당에 묶인 끈. 끈이 닿는 곳까지 다녀올 수 있어요. 아래 목록에서도 고를 수 있어요"></div>
+      <canvas id="rope" aria-hidden="true"></canvas>
+      <svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMid slice" role="img" aria-label="소문난성수감자탕에 묶인 끈을 들고 나간 모습"><path d="M165 140C162 330 250 330 250 210" fill="none" stroke="#0f4d42" stroke-width="11"/><path d="M165 140C162 330 250 330 250 210" fill="none" stroke="#dcebe6" stroke-width="7" stroke-dasharray="3 6"/><circle cx="165" cy="130" r="21" fill="#17191c"/><text x="165" y="135" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">식당</text><circle cx="250" cy="200" r="16" fill="#fff" stroke="#17695a" stroke-width="9"/><text x="250" y="205" text-anchor="middle" font-size="13" font-weight="800">나</text></svg>
+      <div id="left" aria-hidden="true"></div>
+      <button id="live" type="button">내 위치로 보기</button>
+    </div>
+    <p id="mapnote" role="status"></p>
+    <div id="panel">
+      <div id="scrub"><label for="time">시간 넘겨 보기</label><input id="time" type="range" min="0" max="46" value="0" step="0.1"><span id="when">지금</span></div>
+      <p id="pull"></p>
+      <div id="turn" aria-live="polite"><div class="times"><h2 class="time up"><span>일어날 시각</span><b>39분 뒤</b></h2><h2 class="time"><span>내 차례(약)</span><b>57분 뒤</b></h2></div><p>앞에 30팀이 남았다고 보고 계산한 예예요. 내 숫자로 바꿔 보세요.</p><p>어니언 성수에 다녀올 때예요.</p></div>
+      <div id="ask">
         <div class="step">
+          <label for="teams">내 앞에 남은 팀</label>
           <button type="button" data-add="-1" aria-label="한 팀 빼기">−</button>
-          <input id="teams" type="number" inputmode="numeric" min="0" max="300" value="25">
+          <input id="teams" type="number" inputmode="numeric" min="0" max="300" value="30">
           <button type="button" data-add="1" aria-label="한 팀 더하기">+</button>
         </div>
-        <details id="more">
-          <summary>예상 시간이나 테이블 수를 알아요</summary>
+        <div id="more">
+          <p>아래 두 칸은 알 때만 적으세요. 더 정확해져요.</p>
           <p class="app"><label for="mins">앱에 뜬 예상 시간</label> <span><input id="mins" type="number" inputmode="numeric" min="1" max="600" placeholder="없음"> 분</span></p>
           <p class="app"><label for="tables">식당 테이블 수</label> <span><input id="tables" type="number" inputmode="numeric" min="1" max="200" placeholder="모름"> 개</span></p>
-        </details>
+        </div>
       </div>
-      <div id="turn" aria-live="polite" hidden></div>
-    </form>
-  </div>
+      <div id="done"></div>
+    </div>
+  </form>
 
   <div id="out">
     <section id="log" hidden aria-live="polite"></section>
     <section id="answer" hidden>
       <div id="say" aria-live="polite"></div>
-      <div id="map" role="region" aria-label="식당에서 다녀올 곳까지 걸어가는 길"></div>
-      <p id="mapnote" role="status"></p>
       <div id="go"></div>
     </section>
-    <div id="others"></div>
+    <div id="others"><section><h3>기다리는 동안 어디 들러볼까요?</h3><ul><li><button type="button"><i><b>8분</b>걸어서</i><b>어니언 성수</b><span>옛 공장을 고친 베이커리 카페. 빵이 유명해요</span><em>31분 머물고 39분 뒤에 일어나기, AI 4곳</em></button></li><li><button type="button"><i><b>5분</b>걸어서</i><b>대림창고</b><span>오래된 창고를 고친 넓은 카페. 설치 작품도 볼 수 있어요</span><em>37분 머물고 42분 뒤에 일어나기, AI 4곳</em></button></li><li><button type="button"><i><b>3분</b>걸어서</i><b>자연도소금빵</b><span>소금빵만 파는 빵집. 4개씩 묶어 팔아요</span><em>41분 머물고 44분 뒤에 일어나기, AI 1곳</em></button></li><li><button type="button"><i><b>8분</b>걸어서</i><b>따우전드 성수점</b><span>뉴욕풍 파이 전문 카페</span><em>31분 머물고 39분 뒤에 일어나기, AI 2곳</em></button></li><li><button type="button"><i><b>5분</b>걸어서</i><b>카페 파벤</b><span>탁 트인 풍경을 보며 쉬는 카페</span><em>37분 머물고 42분 뒤에 일어나기, AI 1곳</em></button></li><li><button type="button"><i><b>8분</b>걸어서</i><b>퍼프아웃</b><span>평일 아침 8시부터 여는 카페</span><em>31분 머물고 39분 뒤에 일어나기, AI 1곳</em></button></li></ul></section></div>
   </div>
   </div>
 
   <section class="said">
-    <h2>네이버 AI탭은 줄 선다는 말을 한 번도 안 했어요</h2>
-    <p>성수, 홍대, 신사·압구정 맛집과 카페를 여섯 AI에게 똑같이 물었어요. 답에서 웨이팅을 말한 비율이에요.</p>
-    <ul class="bars"><li><span>Gemini</span><i><u style="width:60%"></u></i><b>60%</b><em>68편 중 41편</em></li><li><span>Claude</span><i><u style="width:38%"></u></i><b>38%</b><em>68편 중 26편</em></li><li><span>구글 AI 개요</span><i><u style="width:28%"></u></i><b>28%</b><em>68편 중 19편</em></li><li><span>ChatGPT</span><i><u style="width:24%"></u></i><b>24%</b><em>68편 중 16편</em></li><li><span>네이버 AI 브리핑</span><i><u style="width:15%"></u></i><b>15%</b><em>68편 중 10편</em></li><li><span>네이버 AI탭</span><i><u style="width:0%"></u></i><b>0%</b><em>68편 중 0편</em></li></ul>
-    <p>몇 분 기다리는지 말한 답은 408편 중 한 편도 없어요. 그래서 AI에게 맛집을 물었다면, 줄은 따로 확인하고 가세요.</p>
-    <p class="src">답에 “웨이팅”, “대기 줄”, “오픈런” 같은 말이 있는지 셌어요. <a href="https://www.genrank.com/ko-kr/q/places-dining--seoul-seongdong" target="_blank" rel="noopener">GenRank.com 맛집 질문</a>, 12월 6일~12월 27일 주 측정</p>
-  </section>
-  <section class="said">
-    <h2>AI가 줄 선다고 한 식당</h2>
-    <ul><li><b><a href="p/%EC%86%8C%EB%AC%B8%EB%82%9C%EC%84%B1%EC%88%98%EA%B0%90%EC%9E%90%ED%83%95-seoul-seongdong/">소문난성수감자탕</a></b>줄이 있다고 한 답 3편, AI 5곳이 답 18편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EC%86%8C%EB%AC%B8%EB%82%9C%EC%84%B1%EC%88%98%EA%B0%90%EC%9E%90%ED%83%95-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EC%A0%84%EC%9E%90%EB%B0%A9-seoul-seongdong/">전자방</a></b>줄이 있다고 한 답 2편, AI 6곳이 답 17편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EC%A0%84%EC%9E%90%EB%B0%A9-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EA%B3%A0%EB%A1%9C%EA%B3%A0%EB%A1%9C-%EC%84%B1%EC%88%98-seoul-seongdong/">고로고로 성수</a></b>줄이 있다고 한 답 1편, AI 5곳이 답 11편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EA%B3%A0%EB%A1%9C%EA%B3%A0%EB%A1%9C-%EC%84%B1%EC%88%98-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%ED%99%8D%EB%AA%85-seoul-gangnam/">홍명</a></b>줄이 있다고 한 답 1편, AI 3곳이 답 8편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%ED%99%8D%EB%AA%85-seoul-gangnam" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EB%8B%A4%EB%A1%9C%EB%B2%A0-seoul-seongdong/">다로베</a></b>줄이 있다고 한 답 1편, AI 3곳이 답 4편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EB%8B%A4%EB%A1%9C%EB%B2%A0-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EB%AA%A9%EA%B8%88-%E6%9C%A8%E9%87%91-seoul-seongdong/">목금</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 2편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EB%AA%A9%EA%B8%88-%E6%9C%A8%E9%87%91-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EB%B3%B4%EC%96%B4%EB%93%9C%EC%95%A4%ED%97%9D%EA%B7%B8%EB%A6%AC-%EC%84%B1%EC%88%98-seoul-seongdong/">보어드앤헝그리 성수</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 2편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EB%B3%B4%EC%96%B4%EB%93%9C%EC%95%A4%ED%97%9D%EA%B7%B8%EB%A6%AC-%EC%84%B1%EC%88%98-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EC%B2%AD%EC%96%B4%EB%9E%8C-seoul-mapo/">청어람</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 2편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EC%B2%AD%EC%96%B4%EB%9E%8C-seoul-mapo" target="_blank" rel="noopener">GenRank.com</a>)</li><li><b><a href="p/%EA%B3%84%EC%9B%94-seoul-seongdong/">계월</a></b>줄이 있다고 한 답 1편, AI 1곳이 답 1편에서 추천 (<a href="https://www.genrank.com/ko-kr/e/%EA%B3%84%EC%9B%94-seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>)</li></ul>
-    <p class="src">12월 6일~12월 27일 주 측정. 질문별 보기: <a href="r/seongsu/">성수</a>, <a href="r/hongdae/">홍대</a>, <a href="r/apgujeong/">신사·압구정</a></p>
+    <h2>똑같이 앞에 10팀, 소문난성수감자탕은 19분, 계월은 1시간 25분</h2>
+    <p>AI 답 408편 중 112편이 웨이팅을 말했지만, 몇 분인지 말한 답은 한 편도 없어요. 그래서 AI가 줄 선다고 한 식당의 크기를 서울시 자료에서 찾아 계산했어요.</p>
+    <ul class="size"><li><b><a href="p/%EC%86%8C%EB%AC%B8%EB%82%9C%EC%84%B1%EC%88%98%EA%B0%90%EC%9E%90%ED%83%95-seoul-seongdong/">소문난성수감자탕</a></b><i>19분</i><span>148㎡, 테이블 약 18개</span></li><li><b><a href="p/%ED%99%8D%EB%AA%85-seoul-gangnam/">홍명</a></b><i>26분</i><span>112㎡, 테이블 약 13개</span></li><li><b><a href="p/%EA%B3%A0%EB%A1%9C%EA%B3%A0%EB%A1%9C-%EC%84%B1%EC%88%98-seoul-seongdong/">고로고로 성수</a></b><i>34분</i><span>85㎡, 테이블 약 10개</span></li><li><b><a href="p/%EB%B3%B4%EC%96%B4%EB%93%9C%EC%95%A4%ED%97%9D%EA%B7%B8%EB%A6%AC-%EC%84%B1%EC%88%98-seoul-seongdong/">보어드앤헝그리 성수</a></b><i>38분</i><span>72㎡, 테이블 약 9개</span></li><li><b><a href="p/%EB%8B%A4%EB%A1%9C%EB%B2%A0-seoul-seongdong/">다로베</a></b><i>43분</i><span>70㎡, 테이블 약 8개</span></li><li><b><a href="p/%EC%B2%AD%EC%96%B4%EB%9E%8C-seoul-mapo/">청어람</a></b><i>43분</i><span>66㎡, 테이블 약 8개</span></li><li><b><a href="p/%EC%A0%84%EC%9E%90%EB%B0%A9-seoul-seongdong/">전자방</a></b><i>1시간 8분</i><span>46㎡, 테이블 약 5개</span></li><li><b><a href="p/%EB%AA%A9%EA%B8%88-%E6%9C%A8%E9%87%91-seoul-seongdong/">목금</a></b><i>1시간 25분</i><span>36㎡, 테이블 약 4개</span></li><li><b><a href="p/%EA%B3%84%EC%9B%94-seoul-seongdong/">계월</a></b><i>1시간 25분</i><span>35㎡, 테이블 약 4개</span></li></ul>
+    
+    <p class="src">어림값이에요. 식당과 줄 이야기는 <a href="https://www.genrank.com/ko-kr/q/places-dining--seoul-seongdong" target="_blank" rel="noopener">GenRank.com</a>(12월 6일~12월 27일 주 측정), 면적은 <a href="https://data.seoul.go.kr/" target="_blank" rel="noopener">서울 열린데이터광장</a>. 동네별로 보기: <a href="r/seongsu/">성수</a>, <a href="r/hongdae/">홍대</a>, <a href="r/apgujeong/">신사·압구정</a></p>
   </section>
 
   <details id="why" hidden>
